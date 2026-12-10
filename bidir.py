@@ -1,12 +1,13 @@
-# Bidirectional Dijkstra for the few-pairs-on-a-large-graph shape.
+# Bidirectional Dijkstra, used when few pairs are asked on a big graph.
 #
-# Edges are packed into single ints (weight << 15 | neighbour, since
-# N < 2**15) and heap entries the same way (distance << 15 | node),
-# so neither adjacency nor heap ever allocates tuples.  Searching
-# from both ends explores a fraction of the one-way search; the
-# standard stopping rule (top_f + top_b >= mu) keeps it exact.
-# Distance lists are reused across pairs and reset via the touched
-# nodes, so no per-pair O(N) clearing is paid.
+# Each edge is packed into one int (weight << 15 | neighbour, valid
+# because N < 2**15) and heap entries likewise (distance << 15 |
+# node), so neither the adjacency lists nor the heaps ever allocate
+# tuples.  Meeting in the middle explores only a fraction of the
+# one-way search, and the classic stopping rule (the two heap tops
+# summing to at least mu) keeps the answer exact.  The distance
+# arrays are shared across pairs and reset through the touched-node
+# lists, avoiding an O(N) clear per pair.
 
 from heapq import heappop, heappush
 
@@ -14,7 +15,7 @@ INF = 1 << 62
 
 
 def solve_bidir(n, us, vs, ws, by_src, ans):
-    """Answer every (s, t) group in by_src into ans, in place."""
+    """Fill ans for every (s, t) group in by_src, in place."""
     push = heappush
     pop = heappop
     adj = [[] for _ in range(n)]
@@ -36,14 +37,16 @@ def solve_bidir(n, us, vs, ws, by_src, ans):
 
 
 def search_pair(adj, radj, df, db, s, t, push, pop):
+    # tf/tb remember every node whose distance was set, for reset.
     tf = [s]
     tb = [t]
     df[s] = 0
     db[t] = 0
     hf = [s]
     hb = [t]
-    mu = INF
+    mu = INF  # best complete s-t walk seen so far; INF = none yet
     while hf and hb:
+        # Always expand the side whose frontier is currently cheaper.
         if (hf[0] >> 15) <= (hb[0] >> 15):
             x = pop(hf)
             du = x >> 15
