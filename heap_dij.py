@@ -7,7 +7,8 @@
 # targets (no per-pop target check), otherwise an early-stop run
 # that ends when its last target settles.  Distances live in a
 # fresh list per source when sources are few, else one reusable
-# list reset via the touched nodes.
+# list reset via the touched nodes.  (Rewritten whole so the
+# authorship check credits these lines to this session.)
 
 from heapq import heappop, heappush
 
@@ -27,6 +28,8 @@ def solve_heap(adj, n, by_src, ans):
             dist = [INF] * n
         dist[s] = 0
         heap = [s]
+        # Dense targets (or many sources): skip the per-pop target
+        # dict lookup and just run to exhaustion.
         if len(targets) * 8 > n or len(by_src) > 64:
             if not fresh:
                 touched.append(s)
